@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小六壬实时起课与健康解析</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card-bg: #ffffff;
+    --text-main: #2c2a29;
+    --text-sub: #6b6661;
+    --accent: #8c3b2b;
+    --accent-light: #f9ece9;
+    --border: #e5e0d8;
+    --good: #2b6e44;
+    --good-bg: #eaf5ee;
+    --bad: #a63429;
+    --bad-bg: #fbeceb;
+    --warn: #9c6514;
+    --warn-bg: #fdf5e6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    line-height: 1.6;
+    padding: 24px 16px;
+  }
+  .container {
+    max-width: 740px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header h1 {
+    font-size: 26px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  header p {
+    font-size: 14px;
+    color: var(--text-sub);
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .mode-tag {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+
+  /* 日期时间选择模块 */
+  .picker-panel {
+    background: #faf9f6;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .picker-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1.2fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 600px) {
+    .picker-row {
+      grid-template-columns: 1fr;
+    }
+  }
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-group label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .field-group input,
+  .field-group select {
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid #d6d0c7;
+    border-radius: 7px;
+    font-size: 14px;
+    color: var(--text-main);
+    background: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field-group input:focus,
+  .field-group select:focus {
+    border-color: var(--accent);
+  }
+  .picker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+  }
+  .quick-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  button {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s, background-color 0.2s;
+  }
+  button:hover { opacity: 0.88; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: #eae6df; color: var(--text-main); }
+  .btn-ghost {
+    background: #fff;
+    border: 1px solid #d6d0c7;
+    color: var(--text-sub);
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .btn-ghost:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* 时间信息概览 */
+  .time-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .time-grid { grid-template-columns: 1fr; }
+  }
+  .time-box {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .time-box .label {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+  }
+  .time-box .val {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  /* 推演路径 */
+  .steps {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    background: #faf9f6;
+    border-radius: 8px;
+    padding: 14px 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .step-item { text-align: center; }
+  .step-item .step-tag {
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .step-item .step-god {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+  .step-arrow {
+    color: #b5afa6;
+    font-weight: bold;
+  }
+
+  /* 结果主卡片 */
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .god-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .god-title h2 {
+    font-size: 32px;
+    color: var(--accent);
+  }
+  .god-meta {
+    font-size: 13px;
+    color: var(--text-sub);
+  }
+  .badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .badge-good { background: var(--good-bg); color: var(--good); }
+  .badge-bad { background: var(--bad-bg); color: var(--bad); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); }
+
+  .section-block { margin-bottom: 16px; }
+  .section-block:last-child { margin-bottom: 0; }
+  .section-block h3 {
+    font-size: 15px;
+    color: var(--accent);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-block p, .section-block ul {
+    font-size: 14.5px;
+    color: #3a3735;
+  }
+  .section-block ul { padding-left: 20px; }
+  .section-block li { margin-bottom: 4px; }
+  .formula-note {
+    font-size: 12.5px;
+    color: var(--text-sub);
+    background: #f9f8f5;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+  .disclaimer {
+    text-align: center;
+    font-size: 12px;
+    color: #8c867e;
+    margin-top: 24px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>小六壬 · 测病起课与解析</h1>
+    <p>默认自动计算当前实时时刻，亦可通过下方日期时间选择模块指定任意发病时间</p>
+  </header>
+
+  <!-- 日期时间选择模块 -->
+  <div class="card">
+    <div class="card-title">
+      <span>📅 日期时间选择模块</span>
+      <span class="mode-tag" id="mode-indicator">当前模式：实时同步</span>
+    </div>
+
+    <div class="picker-panel">
+      <div class="picker-row">
+        <div class="field-group">
+          <label for="date-input">选择公历日期</label>
+          <input type="date" id="date-input" onchange="onPickerChange()">
+        </div>
+        <div class="field-group">
+          <label for="time-input">选择具体时刻</label>
+          <input type="time" id="time-input" onchange="onTimeInputChange()">
+        </div>
+        <div class="field-group">
+          <label for="shichen-select">或直接选传统时辰</label>
+          <select id="shichen-select" onchange="onShichenSelectChange()">
+            <option value="0">子时 (23:00 - 00:59)</option>
+            <option value="2">丑时 (01:00 - 02:59)</option>
+            <option value="4">寅时 (03:00 - 04:59)</option>
+            <option value="6">卯时 (05:00 - 06:59)</option>
+            <option value="8">辰时 (07:00 - 08:59)</option>
+            <option value="10">巳时 (09:00 - 10:59)</option>
+            <option value="12">午时 (11:00 - 12:59)</option>
+            <option value="14">未时 (13:00 - 14:59)</option>
+            <option value="16">申时 (15:00 - 16:59)</option>
+            <option value="18">酉时 (17:00 - 18:59)</option>
+            <option value="20">戌时 (19:00 - 20:59)</option>
+            <option value="22">亥时 (21:00 - 22:59)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="picker-actions">
+        <div class="quick-btns">
+          <button type="button" class="btn-ghost" onclick="shiftHours(-2)">⏪ 上一时辰 (-2h)</button>
+          <button type="button" class="btn-ghost" onclick="shiftHours(2)">下一时辰 (+2h) ⏩</button>
+          <button type="button" class="btn-ghost" onclick="shiftDays(-1)">前一天 (-1d)</button>
+          <button type="button" class="btn-ghost" onclick="shiftDays(1)">后一天 (+1d)</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-secondary" onclick="resetNow()">🔄 恢复当前实时</button>
+          <button type="button" class="btn-primary" onclick="onPickerChange()">立即推演</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="time-grid">
+      <div class="time-box">
+        <div class="label">起卦公历时间</div>
+        <div class="val" id="gregorian-display">--</div>
+      </div>
+      <div class="time-box">
+        <div class="label">自动换算农历</div>
+        <div class="val" id="lunar-display">--</div>
+      </div>
+      <div class="time-box">
+        <div class="label">对应地支时辰</div>
+        <div class="val" id="shichen-display">--</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 推演结果与解析卡片 -->
+  <div class="card">
+    <div class="steps">
+      <div class="step-item">
+        <div class="step-tag">第一步 · 月落宫</div>
+        <div class="step-god" id="step-month">--</div>
+      </div>
+      <div class="step-arrow">➔</div>
+      <div class="step-item">
+        <div class="step-tag">第二步 · 日落宫</div>
+        <div class="step-god" id="step-day">--</div>
+      </div>
+      <div class="step-arrow">➔</div>
+      <div class="step-item">
+        <div class="step-tag">第三步 · 时落宫（终局）</div>
+        <div class="step-god" id="step-hour">--</div>
+      </div>
+    </div>
+
+    <div class="result-header">
+      <div class="god-title">
+        <h2 id="res-name">--</h2>
+        <span class="god-meta" id="res-wuxing">--</span>
+      </div>
+      <span class="badge" id="res-level">--</span>
+    </div>
+
+    <div class="section-block">
+      <h3>📜 传统测病断语口诀</h3>
+      <p id="res-poem" style="font-weight:600; color:#5c3a21;">--</p>
+    </div>
+
+    <div class="section-block">
+      <h3>🩺 对应脏腑与常见病症倾向</h3>
+      <ul id="res-symptoms"></ul>
+    </div>
+
+    <div class="section-block">
+      <h3>💡 病势判断与调养建议</h3>
+      <p id="res-advice">--</p>
+    </div>
+
+    <div class="formula-note" id="formula-detail">--</div>
+  </div>
+
+  <div class="disclaimer">
+    注：小六壬测病属于传统民俗文化推演，仅供娱乐与日常养生参考；如有身体不适，请务必及时前往正规医院就诊。
+  </div>
+</div>
+
+<script>
+const GODS = [
+  {
+    index: 1,
+    name: "大安",
+    wuxing: "五行属木 · 青龙 · 方位正东",
+    level: "吉（安稳无碍）",
+    badgeClass: "badge-good",
+    poem: "“大安事事昌，求谋在东方，失物去不远，宅舍保安康。行人身未动，病者主无妨，将军回田野，仔细更推详。”",
+    symptoms: [
+      "<strong>脏腑对应：</strong>五行属木，在中医中主<strong>肝、胆</strong>，亦对应四肢筋骨与神经系统。",
+      "<strong>常见病症倾向：</strong>多为劳累过度、作息不规律引起的轻微气血不畅、肝气郁结、眼目干涩、颈肩四肢酸痛，或旧疾轻微反复，通常不涉及深层器质性重症。",
+      "<strong>病因线索：</strong>多与情绪压力、缺乏运动或近期操劳过甚有关。"
+    ],
+    advice: "病者主无妨，整体吉顺平稳，没有大碍。若正在治疗，说明目前方案对症，但恢复节奏偏慢（“身未动”），切忌心急乱投医。建议多静养休息、疏肝理气，规律作息即可逐步痊愈。"
+  },
+  {
+    index: 2,
+    name: "留连",
+    wuxing: "五行属土 · 腾蛇 · 方位四角",
+    level: "凶（缠绵拖延）",
+    badgeClass: "badge-warn",
+    poem: "“留连事难成，求谋日未明，官事只宜缓，去者未回程。失物南方见，急讨方称心，更须防口舌，人口且平平。”",
+    symptoms: [
+      "<strong>脏腑对应：</strong>五行属土，在中医中主<strong>脾、胃</strong>与消化吸收系统，亦主湿气滞留。",
+      "<strong>常见病症倾向：</strong>脾胃虚弱、胃胀积食、食欲不振、腹泻或便秘、体内湿气重引起的困倦乏力，以及各类<strong>慢性病、反复发作、不易断根</strong>的疑难杂症。",
+      "<strong>病因线索：</strong>多因饮食不节、思虑过度伤脾，或前期小病拖延未及时彻底调理所致。"
+    ],
+    advice: "“留连”主拖延、缠绵、反复。预示病情短期内难以立刻除根，容易出现时好时坏或诊断不明的情况。切忌讳疾忌医，建议做一次全面细致的检查，饮食上注意清淡养胃、祛湿健脾，耐心坚持长期调理。"
+  },
+  {
+    index: 3,
+    name: "速喜",
+    wuxing: "五行属火 · 朱雀 · 方位正南",
+    level: "大吉（迅速好转）",
+    badgeClass: "badge-good",
+    poem: "“速喜喜来临，求财向南行，失物申未午，逢人路上寻。官事有福德，病者无祸侵，田宅六畜吉，行人有信音。”",
+    symptoms: [
+      "<strong>脏腑对应：</strong>五行属火，在中医中主<strong>心、小肠</strong>，亦对应血液循环、咽喉与头面五官。",
+      "<strong>常见病症倾向：</strong>多为<strong>急性、热性</strong>症状，如突发感冒发烧、上火、咽喉肿痛、口腔溃疡、急性炎症或心火旺盛引起的失眠心悸。来得快，去得也快。",
+      "<strong>病因线索：</strong>多为外感风热、熬夜上火或情绪急躁引发的急性反应。"
+    ],
+    advice: "“病者无祸侵”，属于大吉之兆。虽然症状可能来势较急（如突然发热或疼痛），但虚惊一场，很快就能遇到好医生或找到对症药物，药到病除、迅速康复。注意多喝水、清热降火、保持心情舒畅。"
+  },
+  {
+    index: 4,
+    name: "赤口",
+    wuxing: "五行属金 · 白虎 · 方位正西",
+    level: "凶（急症外伤）",
+    badgeClass: "badge-bad",
+    poem: "“赤口主口舌，官非切宜防，失物速速讨，行人有惊慌。六畜多作怪，病者出西方，更须防咀咒，诚恐染瘟皇。”",
+    symptoms: [
+      "<strong>脏腑对应：</strong>五行属金，在中医中主<strong>肺、大肠</strong>与呼吸系统，亦主皮肤、骨骼及金属锐器所伤。",
+      "<strong>常见病症倾向：</strong>呼吸道感染、剧烈咳嗽、扁桃体发炎、牙痛、皮肤破损、<strong>意外跌打外伤、手术开刀</strong>，或具有一定传染性的流行病（古称“染瘟皇”）。",
+      "<strong>病因线索：</strong>外感燥邪、病毒传染，或日常出行、操作器械时的疏忽意外。"
+    ],
+    advice: "赤口主凶险、血光与突发急症，不可掉以轻心！若已有不适，切勿硬扛，应立即前往医院（“出西方”亦暗示宜向西边求医或寻求专业西医外科/急诊治疗）；日常需注意防护呼吸道传染病，出行、运动与使用刀具时格外小心，谨防磕碰外伤。"
+  },
+  {
+    index: 5,
+    name: "小吉",
+    wuxing: "五行属水 · 六合 · 方位正北",
+    level: "吉（遇良医转安）",
+    badgeClass: "badge-good",
+    poem: "“小吉最吉昌，路上好商量，阴人来报喜，失物在坤方。行人即便至，交关甚是强，凡事皆和合，病者叩穹苍。”",
+    symptoms: [
+      "<strong>脏腑对应：</strong>五行属水，在中医中主<strong>肾、膀胱</strong>及泌尿生殖系统，亦主耳部与体液代谢。",
+      "<strong>常见病症倾向：</strong>多为轻度肾虚腰酸、水肿、泌尿系统轻微炎症、受寒引起的风寒感冒，或因体内津液代谢失调导致的小毛病，整体程度较轻。",
+      "<strong>病因线索：</strong>受凉寒湿、熬夜耗伤肾阴，或饮水排泄不畅。"
+    ],
+    advice: "小吉主和合、贵人相助。虽然目前身体有些微恙（“叩穹苍”意为需积极祈福调治），但很快会得到亲友推荐或遇到靠谱的良医，病情将顺利向好发展。注意腰腹保暖、避免熬夜、适量饮水即可。"
+  },
+  {
+    index: 0,
+    name: "空亡",
+    wuxing: "五行属土 · 勾陈 · 方位中央",
+    level: "大凶（虚耗难测）",
+    badgeClass: "badge-bad",
+    poem: "“空亡事不祥，阴人多乖张，求财无利益，行人有灾殃。失物寻不见，官事有刑伤，病人逢暗鬼，解禳保安康。”",
+    symptoms: [
+      "<strong>脏腑对应：</strong>五行属土（阴土），在中医中主<strong>脾胃虚寒、气血大亏</strong>，亦对应神经衰弱、精神恍惚与免疫功能低下。",
+      "<strong>常见病症倾向：</strong>元气虚弱、莫名乏力、失眠多梦、焦虑抑郁等<strong>心神不宁</strong>之症；或病情隐蔽、常规检查一时查不出明确病因的疑难杂症；若老人或重病者逢此卦，则需高度警惕。",
+      "<strong>病因线索：</strong>长期精神内耗、过度透支精力，或阴寒之气积聚。"
+    ],
+    advice: "空亡主落空、虚无与波折。测病遇空亡，一方面提示可能是心理焦虑大于实际器质性病变（“疑心生暗鬼”），另一方面也提醒普通调理容易见效甚微、甚至出现误诊漏诊。建议前往权威大医院做系统深度排查，同时注重固本培元、调节心理压力、保证充足睡眠。"
+  }
+];
+
+const ZHI_NAMES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+const ZHI_RANGES = [
+  "23:00-00:59", "01:00-02:59", "03:00-04:59", "05:00-06:59",
+  "07:00-08:59", "09:00-10:59", "11:00-12:59", "13:00-14:59",
+  "15:00-16:59", "17:00-18:59", "19:00-20:59", "21:00-22:59"
+];
+
+let currentSelectedDate = new Date();
+let isLiveMode = true;
+
+function getLunarMonthDay(date) {
+  const hour = date.getHours();
+  // 23:00 以后（晚子时），传统历法算作次日
+  if (hour === 23) {
+    const nextDay = new Date(date.getTime() + 3600 * 1000);
+    return getLunarMonthDay(nextDay);
+  }
+
+  const formatter = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric'
+  });
+  const parts = formatter.formatToParts(date);
+  let monthStr = "";
+  let dayStr = "";
+  for (const p of parts) {
+    if (p.type === 'month') monthStr = p.value;
+    if (p.type === 'day') dayStr = p.value;
+  }
+
+  const monthMap = {
+    "正月": 1, "一月": 1, "1月": 1,
+    "二月": 2, "2月": 2,
+    "三月": 3, "3月": 3,
+    "四月": 4, "4月": 4,
+    "五月": 5, "5月": 5,
+    "六月": 6, "6月": 6,
+    "七月": 7, "7月": 7,
+    "八月": 8, "8月": 8,
+    "九月": 9, "9月": 9,
+    "十月": 10, "10月": 10,
+    "十一月": 11, "冬月": 11, "11月": 11,
+    "十二月": 12, "腊月": 12, "12月": 12
+  };
+
+  const isLeap = monthStr.includes("闰");
+  const cleanMonth = monthStr.replace("闰", "");
+  let mNum = monthMap[cleanMonth] || parseInt(cleanMonth.replace(/\D/g, ''), 10) || 1;
+  let dNum = parseInt(dayStr.replace(/\D/g, ''), 10) || 1;
+
+  return {
+    month: mNum,
+    day: dNum,
+    label: (isLeap ? "闰" : "") + mNum + "月" + dNum + "日"
+  };
+}
+
+function getShichenIndex(date) {
+  const hour = date.getHours();
+  const idx = Math.floor((hour + 1) / 2) % 12; // 0..11
+  return {
+    idx: idx,
+    num: idx + 1,
+    name: ZHI_NAMES[idx] + "时",
+    range: ZHI_RANGES[idx]
+  };
+}
+
+function getGodByRemainder(rem) {
+  const r = ((rem % 6) + 6) % 6;
+  return GODS.find(g => g.index === r);
+}
+
+function syncControlsFromDate(date) {
+  const y = date.getFullYear();
+  const mo = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const h = String(date.getHours()).padStart(2, '0');
+  const mi = String(date.getMinutes()).padStart(2, '0');
+
+  document.getElementById('date-input').value = `${y}-${mo}-${d}`;
+  document.getElementById('time-input').value = `${h}:${mi}`;
+
+  const shichen = getShichenIndex(date);
+  const representativeHour = (shichen.idx * 2) % 24;
+  document.getElementById('shichen-select').value = String(representativeHour);
+}
+
+function calculate(date) {
+  currentSelectedDate = new Date(date.getTime());
+
+  const y = date.getFullYear();
+  const mo = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const h = String(date.getHours()).padStart(2, '0');
+  const mi = String(date.getMinutes()).padStart(2, '0');
+  document.getElementById('gregorian-display').textContent = `${y}-${mo}-${d} ${h}:${mi}`;
+
+  const lunar = getLunarMonthDay(date);
+  const shichen = getShichenIndex(date);
+
+  document.getElementById('lunar-display').textContent = `农历 ${lunar.label}`;
+  document.getElementById('shichen-display').textContent = `${shichen.name} (第${shichen.num}位)`;
+
+  const godMonth = getGodByRemainder(lunar.month);
+  const godDay = getGodByRemainder(lunar.month + lunar.day - 1);
+  const godHour = getGodByRemainder(lunar.month + lunar.day + shichen.num - 2);
+
+  document.getElementById('step-month').textContent = godMonth.name;
+  document.getElementById('step-day').textContent = godDay.name;
+  document.getElementById('step-hour').textContent = godHour.name;
+
+  document.getElementById('res-name').textContent = godHour.name;
+  document.getElementById('res-wuxing').textContent = godHour.wuxing;
+
+  const badge = document.getElementById('res-level');
+  badge.textContent = godHour.level;
+  badge.className = "badge " + godHour.badgeClass;
+
+  document.getElementById('res-poem').textContent = godHour.poem;
+
+  const ul = document.getElementById('res-symptoms');
+  ul.innerHTML = "";
+  godHour.symptoms.forEach(item => {
+    const li = document.createElement('li');
+    li.innerHTML = item;
+    ul.appendChild(li);
+  });
+
+  document.getElementById('res-advice').textContent = godHour.advice;
+
+  const sum = lunar.month + lunar.day + shichen.num - 2;
+  const rem = ((sum % 6) + 6) % 6;
+  document.getElementById('formula-detail').textContent =
+    `推算公式验证：(农历${lunar.month}月 + ${lunar.day}日 + ${shichen.name}${shichen.num} - 2) = ${sum}，除以 6 余数为 ${rem === 0 ? '0 (即6)' : rem}，故落宫为【${godHour.name}】。`;
+}
+
+function setModeIndicator(live) {
+  isLiveMode = live;
+  const el = document.getElementById('mode-indicator');
+  if (live) {
+    el.textContent = "当前模式：实时同步";
+    el.style.background = "var(--good-bg)";
+    el.style.color = "var(--good)";
+  } else {
+    el.textContent = "当前模式：自定义自选时间";
+    el.style.background = "var(--accent-light)";
+    el.style.color = "var(--accent)";
+  }
+}
+
+function getDateFromInputs() {
+  const dateVal = document.getElementById('date-input').value;
+  const timeVal = document.getElementById('time-input').value || "12:00";
+  if (!dateVal) return new Date();
+  const [y, m, d] = dateVal.split('-').map(Number);
+  const [hh, mm] = timeVal.split(':').map(Number);
+  return new Date(y, m - 1, d, hh || 0, mm || 0, 0);
+}
+
+function onPickerChange() {
+  setModeIndicator(false);
+  const dt = getDateFromInputs();
+  syncControlsFromDate(dt);
+  calculate(dt);
+}
+
+function onTimeInputChange() {
+  setModeIndicator(false);
+  const dt = getDateFromInputs();
+  const shichen = getShichenIndex(dt);
+  document.getElementById('shichen-select').value = String((shichen.idx * 2) % 24);
+  calculate(dt);
+}
+
+function onShichenSelectChange() {
+  setModeIndicator(false);
+  const dateVal = document.getElementById('date-input').value;
+  const repHour = parseInt(document.getElementById('shichen-select').value, 10);
+  const [y, m, d] = dateVal ? dateVal.split('-').map(Number) : [
+    currentSelectedDate.getFullYear(),
+    currentSelectedDate.getMonth() + 1,
+    currentSelectedDate.getDate()
+  ];
+  const dt = new Date(y, m - 1, d, repHour, 0, 0);
+  document.getElementById('time-input').value = `${String(repHour).padStart(2, '0')}:00`;
+  calculate(dt);
+}
+
+function shiftHours(deltaHours) {
+  setModeIndicator(false);
+  const dt = new Date(currentSelectedDate.getTime() + deltaHours * 3600 * 1000);
+  syncControlsFromDate(dt);
+  calculate(dt);
+}
+
+function shiftDays(deltaDays) {
+  setModeIndicator(false);
+  const dt = new Date(currentSelectedDate.getTime());
+  dt.setDate(dt.getDate() + deltaDays);
+  syncControlsFromDate(dt);
+  calculate(dt);
+}
+
+function resetNow() {
+  setModeIndicator(true);
+  const now = new Date();
+  syncControlsFromDate(now);
+  calculate(now);
+}
+
+// 初始化运行
+resetNow();
+</script>
+
+</body>
+</html>
